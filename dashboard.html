@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Smart Farming Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body { margin:0; font-family:sans-serif; }
+body.day { background: linear-gradient(#1b5e20,#4caf50); color:white; }
+body.night { background:#0d1b2a; color:white; }
+
+.topbar { display:flex; justify-content:space-between; padding:10px; }
+
+button {
+  padding:8px;
+  background:#00c853;
+  border:none;
+  color:white;
+  cursor:pointer;
+  margin:3px;
+}
+
+.card {
+  background:rgba(255,255,255,0.2);
+  margin:10px;
+  padding:10px;
+  border-radius:10px;
+}
+
+.grid {
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+}
+
+/* ALERT */
+.alert {
+  background:red;
+  padding:10px;
+  text-align:center;
+  font-weight:bold;
+  display:none;
+}
+
+/* RIPPLE */
+.ripple {
+  position:fixed;
+  border-radius:50%;
+  background:rgba(255,255,255,0.6);
+  transform:scale(0);
+  animation:ripple 0.6s linear;
+}
+@keyframes ripple {
+  to { transform:scale(4); opacity:0; }
+}
+</style>
+</head>
+
+<body class="day">
+
+<div id="alertBox" class="alert"></div>
+
+<div class="topbar">
+  <button onclick="logout()">Logout</button>
+  <button onclick="toggleTheme()">🌙</button>
+</div>
+
+<h2 style="text-align:center;">🌾 Smart Farming Dashboard</h2>
+
+<div class="card">
+  <button onclick="toggleMotor()">Toggle Motor</button>
+  <p id="status">Status: OFF</p>
+</div>
+
+<div class="card">
+  <h3>Live Status</h3>
+  <p id="water">Water: --</p>
+  <p id="soil">Soil: --</p>
+  <p id="temp">Temperature: --</p>
+  <p id="growth">Growth: --</p>
+</div>
+
+<div class="card">
+  <h3>📊 Data History</h3>
+  <button onclick="showHistory('short')">Last 1 Min</button>
+  <button onclick="showHistory('long')">Last 5 Min</button>
+  <p id="historyOutput">Click to view history</p>
+</div>
+
+<div class="grid">
+  <div class="card"><canvas id="cropChart"></canvas></div>
+  <div class="card"><canvas id="waterChart"></canvas></div>
+  <div class="card"><canvas id="soilChart"></canvas></div>
+  <div class="card"><canvas id="tempChart"></canvas></div>
+  <div class="card"><canvas id="pieChart"></canvas></div>
+  <div class="card"><canvas id="radarChart"></canvas></div>
+</div>
+
+<script>
+
+/* LOGIN */
+if(localStorage.getItem("loggedIn")!=="true"){
+  window.location="index.html";
+}
+
+/* LOGOUT */
+function logout(){
+  localStorage.removeItem("loggedIn");
+  window.location="index.html";
+}
+
+/* THEME */
+function toggleTheme(){
+  document.body.classList.toggle("night");
+  document.body.classList.toggle("day");
+}
+
+/* MOTOR */
+let motor=false;
+function toggleMotor(){
+  motor=!motor;
+  updateMotor();
+}
+function updateMotor(){
+  status.innerText="Status: "+(motor?"ON 💧":"OFF");
+}
+
+/* VALUES */
+let waterVal=50, soilVal=60, tempVal=28, growthVal=40;
+
+/* HISTORY STORAGE */
+let historyShort=[];
+let historyLong=[];
+
+/* VOICE ALERT */
+function speak(msg){
+  let speech=new SpeechSynthesisUtterance(msg);
+  speech.rate=1;
+  speech.pitch=1;
+  speech.volume=1;
+  window.speechSynthesis.speak(speech);
+}
+
+/* ALERT SYSTEM */
+let alerts=[
+  "Low Water",
+  "High Temperature",
+  "Soil Dry",
+  "Water Overflow",
+  "Wind Too Strong"
+];
+
+let alertIndex=0;
+
+function showAlert(msg){
+  alertBox.innerText="⚠️ "+msg;
+  alertBox.style.display="block";
+  speak(msg);
+
+  setTimeout(()=>alertBox.style.display="none",3000);
+}
+
+/* ALERT LOOP (UNCHANGED) */
+setInterval(()=>{
+  let msg=alerts[alertIndex];
+  showAlert(msg);
+
+  if(msg==="Low Water" || msg==="Soil Dry") motor=true;
+  if(msg==="Water Overflow") motor=false;
+
+  updateMotor();
+  alertIndex=(alertIndex+1)%alerts.length;
+
+},10000);
+
+/* UPDATE VALUES */
+function updateValues(){
+
+  waterVal += motor ? 5 : -3;
+  soilVal += motor ? 3 : -2;
+  tempVal += (Math.random()*2-1);
+  growthVal += motor ? 2 : 1;
+
+  waterVal=Math.max(0,Math.min(100,waterVal));
+  soilVal=Math.max(0,Math.min(100,soilVal));
+
+  /* ✅ AUTO MOTOR CONTROL (YOUR REQUIREMENT) */
+  if (waterVal < 30 || soilVal < 30) {
+    motor = true;
+  }
+
+  if (waterVal > 90) {
+    motor = false;
+  }
+
+  updateMotor();
+
+  water.innerText="Water: "+waterVal.toFixed(0)+"%";
+  soil.innerText="Soil: "+soilVal.toFixed(0)+"%";
+  temp.innerText="Temperature: "+tempVal.toFixed(1)+"°C";
+  growth.innerText="Growth: "+growthVal.toFixed(0)+"%";
+
+  let data=`W:${waterVal.toFixed(0)} S:${soilVal.toFixed(0)} T:${tempVal.toFixed(1)} G:${growthVal.toFixed(0)}`;
+
+  historyShort.push(data);
+  historyLong.push(data);
+
+  if(historyShort.length>12) historyShort.shift();
+  if(historyLong.length>60) historyLong.shift();
+}
+
+/* SHOW HISTORY */
+function showHistory(type){
+  let arr = type==="short"?historyShort:historyLong;
+  historyOutput.innerText = arr.join(" | ");
+}
+
+/* CHARTS */
+function makeLine(id,label){
+  return new Chart(document.getElementById(id),{
+    type:'line',
+    data:{labels:[],datasets:[{label:label,data:[],tension:0.4}]}
+  });
+}
+
+let cropChart=makeLine("cropChart","Crop Growth");
+let soilChart=makeLine("soilChart","Soil");
+let tempChart=makeLine("tempChart","Temp");
+
+let waterChart=new Chart(document.getElementById("waterChart"),{
+  type:'bar',
+  data:{labels:[],datasets:[{label:"Water",data:[]}]}
+});
+
+let pieChart=new Chart(document.getElementById("pieChart"),{
+  type:'doughnut',
+  data:{labels:["Rice","Wheat","Maize","Others"],
+  datasets:[{data:[30,25,20,25]}]}
+});
+
+let radarChart=new Chart(document.getElementById("radarChart"),{
+  type:'radar',
+  data:{
+    labels:["Water","Soil","Temp","Growth"],
+    datasets:[{label:"Farm Health",data:[50,60,30,40]}]
+  }
+});
+
+/* UPDATE CHART */
+function updateChart(chart,val){
+  let t=new Date().toLocaleTimeString();
+
+  chart.data.labels.push(t);
+  chart.data.datasets[0].data.push(val);
+
+  if(chart.data.labels.length>10){
+    chart.data.labels.shift();
+    chart.data.datasets[0].data.shift();
+  }
+
+  chart.update();
+}
+
+/* MAIN LOOP */
+setInterval(()=>{
+  updateValues();
+
+  updateChart(cropChart,growthVal);
+  updateChart(soilChart,soilVal);
+  updateChart(tempChart,tempVal);
+  updateChart(waterChart,waterVal);
+
+  radarChart.data.datasets[0].data=[waterVal,soilVal,tempVal,growthVal];
+  radarChart.update();
+
+},5000);
+
+/* RIPPLE */
+document.addEventListener("click",(e)=>{
+  let r=document.createElement("span");
+  r.className="ripple";
+  r.style.width="50px";
+  r.style.height="50px";
+  r.style.left=(e.clientX-25)+"px";
+  r.style.top=(e.clientY-25)+"px";
+  document.body.appendChild(r);
+  setTimeout(()=>r.remove(),600);
+});
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Login</title>
+
+<style>
+body {
+  margin: 0;
+  height: 100vh;
+  font-family: 'Segoe UI', sans-serif;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  color: white;
+  overflow: hidden;
+}
+
+/* 🎥 VIDEO BACKGROUND */
+video {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+}
+
+/* DARK OVERLAY */
+.overlay {
+  position: fixed;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 50, 0, 0.4);
+  z-index: -1;
+}
+
+/* HEADING */
+.heading {
+  font-size: 32px;
+  font-weight: bold;
+  margin-bottom: 20px;
+  text-align: center;
+  text-shadow: 2px 2px 6px black;
+}
+
+/* GLASS CARD */
+.box {
+  background: rgba(0, 100, 0, 0.35);
+  backdrop-filter: blur(15px);
+  padding: 25px;
+  border-radius: 15px;
+  width: 300px;
+  text-align:center;
+  box-shadow: 0 0 30px rgba(0,0,0,0.5);
+}
+
+/* INPUT */
+input {
+  display:block;
+  margin:10px auto;
+  padding:10px;
+  width:90%;
+  border:none;
+  border-radius:8px;
+  outline:none;
+}
+
+/* BUTTON */
+button {
+  padding:10px;
+  width:100%;
+  background:#2e7d32;
+  border:none;
+  color:white;
+  cursor:pointer;
+  border-radius:8px;
+  margin-top:10px;
+  transition:0.3s;
+}
+
+button:hover {
+  background:#1b5e20;
+  transform: scale(1.05);
+}
+
+/* LINKS */
+a {
+  display:block;
+  margin-top:10px;
+  cursor:pointer;
+  color:#ffeb3b;
+}
+
+/* FOOTER */
+.footer {
+  position: absolute;
+  bottom: 10px;
+  right: 15px;
+  font-size: 12px;
+  text-align: right;
+}
+</style>
+</head>
+
+<body>
+
+<!-- 🎥 BACKGROUND VIDEO -->
+<video autoplay muted loop>
+  <!-- Replace this video link if you find better -->
+  <source src="Video Banner Stock Videos - Rural, Farming, Agriculture, Nature.publer.com.mp4" type="video/mp4">
+</video>
+
+
+<div class="overlay"></div>
+
+<div class="heading">
+🌾 Smart Agriculture Monitoring System
+</div>
+
+<!-- LOGIN -->
+<div class="box" id="loginBox">
+  <h2>Login</h2>
+  <input id="user" placeholder="Username">
+  <input id="pass" type="password" placeholder="Password">
+  <button onclick="login()">Login</button>
+  <a onclick="showReg()">Create Account</a>
+</div>
+
+<!-- REGISTER -->
+<div class="box" id="regBox" style="display:none;">
+  <h2>Create Account</h2>
+
+  <input id="fname" placeholder="First Name">
+  <input id="mname" placeholder="Middle Name">
+  <input id="lname" placeholder="Last Name">
+  <input id="mobile" placeholder="Mobile Number">
+  <input id="newUser" placeholder="Username">
+  <input id="newPass" type="password" placeholder="Password">
+
+  <button onclick="register()">Register</button>
+  <a onclick="showLogin()">Back</a>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  Powered by<br>
+  D.NITHIN<br>
+  M.SRITEJA<br>
+  K.HARISHANKER
+</div>
+
+<script>
+
+/* DEFAULT ADMIN */
+if(!localStorage.getItem("admin")){
+  localStorage.setItem("admin","1234");
+}
+
+/* SWITCH */
+function showReg(){
+  loginBox.style.display="none";
+  regBox.style.display="block";
+}
+
+function showLogin(){
+  loginBox.style.display="block";
+  regBox.style.display="none";
+}
+
+/* REGISTER */
+function register(){
+  let u=newUser.value.trim();
+  let p=newPass.value.trim();
+
+  if(u && p){
+    localStorage.setItem(u,p);
+
+    let details = {
+      fname: fname.value,
+      mname: mname.value,
+      lname: lname.value,
+      mobile: mobile.value
+    };
+    localStorage.setItem(u+"_info", JSON.stringify(details));
+
+    alert("Account created!");
+    showLogin();
+  } else alert("Enter valid details");
+}
+
+/* LOGIN */
+function login(){
+  let u=user.value.trim();
+  let p=pass.value.trim();
+
+  if(localStorage.getItem(u)===p){
+    localStorage.setItem("loggedIn","true");
+    window.location="dashboard.html";
+  } else alert("Wrong credentials");
+}
+
+</script>
+
+</body>
+</html>
